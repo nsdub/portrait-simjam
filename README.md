@@ -10,7 +10,7 @@ further, or that can't reach a point, fails.
 
 - Simulator: MuJoCo on a laptop (Apple Silicon Mac)
 - Module: `hackathons:armfarm-portrait`
-- Team: armfarm (Nathaniel Sokoll-Ward)
+- Team: NATE DAWG (Nathaniel Sokoll-Ward)
 - Video: judges' recording at the event. A full webcam-to-drawing version of this demo, with its own MuJoCo cell and live page, is at https://github.com/nsdub/armfarm-portrait-sim
 
 ## Run it

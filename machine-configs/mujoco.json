@@ -91,48 +91,6 @@
         },
         "props": [
           {
-            "name": "plate",
-            "type": "cube",
-            "size": 1,
-            "scale": [
-              0.2,
-              0.2,
-              0.004
-            ],
-            "position": [
-              0.3,
-              0,
-              0.12
-            ],
-            "color": [
-              0.95,
-              0.2,
-              0.75
-            ],
-            "fixed": true
-          },
-          {
-            "name": "plate-post",
-            "type": "cube",
-            "size": 1,
-            "scale": [
-              0.03,
-              0.03,
-              0.118
-            ],
-            "position": [
-              0.3,
-              0,
-              0.059
-            ],
-            "color": [
-              0.05,
-              0.05,
-              0.08
-            ],
-            "fixed": true
-          },
-          {
             "name": "pillar-0",
             "type": "cube",
             "size": 1,

@@ -4,7 +4,7 @@
      never seen this run it?" from this file alone. -->
 
 A UFactory Lite6 in MuJoCo draws your portrait. `run` takes a photo with the machine's webcam, traces its
-strongest edges into pen strokes, and the arm draws them on a glowing plate in a neon-lit cell, with its tool
+strongest edges into pen strokes, and the arm draws them in a neon-lit cell, with its tool
 pointing straight down. After every waypoint the service reads the arm's real end position back from the
 simulator. A passing run reaches every point within 3 mm of the plan. With no webcam (or a blocked one) it
 draws a built-in face instead, so the test always runs.
@@ -65,7 +65,7 @@ built-in face). `reset` sends the arm home through the world's own reset.
 
 ## Assets
 
-None in this repository. The neon lights, plate and pillars are plain props and lights in the config. The Lite6 model, the world and the camera come from the `viam-labs:mujoco-sim`
+None in this repository. The neon lights, pillars and floor strips are plain props and lights in the config. The Lite6 model, the world and the camera come from the `viam-labs:mujoco-sim`
 module (MuJoCo Menagerie's Lite6).
 
 ## Develop

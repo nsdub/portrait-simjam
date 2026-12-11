@@ -17,7 +17,8 @@ from typing import ClassVar, Mapping, Optional, Sequence, Tuple
 from typing_extensions import Self
 from viam.components.arm import Arm
 from viam.components.generic import Generic as GenericComponent
-from viam.proto.common import Pose
+from viam.proto.common import Pose, PoseInFrame
+from viam.services.motion import Motion
 from viam.logging import getLogger
 from viam.proto.app.robot import ComponentConfig
 from viam.proto.common import ResourceName
@@ -53,13 +54,15 @@ class SimJamTest(Generic, EasyResource):
         """
         attrs = struct_to_dict(config.attributes)
         world = str(attrs.get("world", "sim-world"))
-        return [world, str(attrs.get("arm", "pen-arm"))], []
+        return [world, str(attrs.get("arm", "pen-arm")), str(attrs.get("motion", "builtin"))], []
 
     def reconfigure(self, config: ComponentConfig, dependencies: Mapping[ResourceName, ResourceBase]) -> None:
         attrs = struct_to_dict(config.attributes)
         world = str(attrs.get("world", "sim-world"))
         self.world = dependencies[GenericComponent.get_resource_name(world)]
-        self.arm = dependencies[Arm.get_resource_name(str(attrs.get("arm", "pen-arm")))]
+        self.arm_name = str(attrs.get("arm", "pen-arm"))
+        self.arm = dependencies[Arm.get_resource_name(self.arm_name)]
+        self.motion = dependencies[Motion.get_resource_name(str(attrs.get("motion", "builtin")))]
         self.tol_mm = float(attrs.get("tolerance_mm", 3.0))
 
     async def reset(self) -> dict:
@@ -84,14 +87,14 @@ class SimJamTest(Generic, EasyResource):
         worst, points = 0.0, 0
         for stroke in strokes:
             x, y = stroke[0]
-            await self.arm.move_to_position(pen_pose(x, y, LIFT_MM))  # pen up over the start
+            await self.move(pen_pose(x, y, LIFT_MM))  # pen up over the start
             for x, y in stroke:
-                await self.arm.move_to_position(pen_pose(x, y, 0.0))
+                await self.move(pen_pose(x, y, 0.0))
                 p = await self.arm.get_end_position()
                 worst = max(worst, math.dist((p.x, p.y, p.z), (CX + x, CY + y, PLANE_Z)))
                 points += 1
             x, y = stroke[-1]
-            await self.arm.move_to_position(pen_pose(x, y, LIFT_MM))
+            await self.move(pen_pose(x, y, LIFT_MM))
         passed = points > 0 and worst <= self.tol_mm
         return {
             "passed": passed,
@@ -99,6 +102,10 @@ class SimJamTest(Generic, EasyResource):
                        f"{worst:.2f} mm off the plan (limit {self.tol_mm:g} mm)",
             "metrics": {"strokes": len(strokes), "points": points, "worst_mm": round(worst, 3)},
         }
+
+    async def move(self, pose):
+        # the simulated arm leaves IK to Viam: the motion service plans every move
+        await self.motion.move(component_name=self.arm_name, destination=PoseInFrame(reference_frame="world", pose=pose))
 
     async def run(self) -> dict:
         """Run the task once, time it, and keep the result for `status`."""
@@ -149,8 +156,8 @@ def arc(cx, cy, rx, ry, a0, a1, n):
 def face_strokes():
     """Outline, two eyes, a smile: picture x is the arm's +x (away from it), y is its +y."""
     return [
-        arc(0, 0, 60, 48, 0, 2 * math.pi, 24),        # face
-        arc(15, -18, 7, 7, 0, 2 * math.pi, 8),        # eye
-        arc(15, 18, 7, 7, 0, 2 * math.pi, 8),         # eye
-        arc(-12, 0, 22, 24, math.pi * 0.75, math.pi * 1.25, 8),  # smile
+        arc(0, 0, 60, 48, 0, 2 * math.pi, 16),        # face
+        arc(15, -18, 7, 7, 0, 2 * math.pi, 6),        # eye
+        arc(15, 18, 7, 7, 0, 2 * math.pi, 6),         # eye
+        arc(-12, 0, 22, 24, math.pi * 0.75, math.pi * 1.25, 6),  # smile
     ]

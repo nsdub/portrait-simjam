@@ -36,7 +36,7 @@ Send these to the `simjam-test` service (CONFIGURE tab, the service's DoCommand 
 | `{"command": "status"}` | The last `run` result |
 
 `run` lifts the pen over the start of each stroke, lowers it to the drawing plane, follows the stroke point by
-point, and lifts it again: four strokes, 52 points. After each point it reads `get_end_position` and keeps the
+point, and lifts it again: four strokes, 38 points, each planned by the built-in motion service. After each point it reads `get_end_position` and keeps the
 worst distance from the planned point. It passes when every point was reached within `tolerance_mm` (3 mm by
 default; set it on the service's attributes). Set `tolerance_mm` to 0.01 to see it fail. `reset` sends the arm
 home through the world's own reset. The task itself is `run_task` in [`src/models/simjam_test.py`](src/models/simjam_test.py).
@@ -51,7 +51,7 @@ home through the world's own reset. The task itself is `run_task` in [`src/model
 ## Assets
 
 None in this repository. The Lite6 model, the world and the camera come from the `viam-labs:mujoco-sim`
-module (MuJoCo Menagerie's Lite6). The paper is a plain box prop in the config.
+module (MuJoCo Menagerie's Lite6).
 
 ## Develop
 

@@ -25,8 +25,11 @@ draws a built-in face instead, so the test always runs.
 4. In LOGS, wait for `viam-labs:mujoco-sim` (about 250 MB on first start) and `hackathons:armfarm-portrait` to
    start, and for `pen-arm`, `sim-world` and `scene-cam` to be ready. The first start takes a few minutes.
 5. Open `scene-cam` (CONTROL tab, or add it to Quick Test) to watch the arm draw.
-6. The `webcam` component uses the laptop's built-in camera. On a Mac, allow camera access for the app that
-   started viam-server (System Settings, Privacy & Security, Camera), or `run` falls back to the built-in face.
+6. Webcam: the `webcam` component is an image-file camera that reads `~/.armfarm/camfeed/latest.jpg`
+   (change `color_image_file_path` to suit). Keep it fed from your browser, which already has camera access:
+   `mkdir -p ~/.armfarm/camfeed && cp scripts/webcam_feed.py ~/.armfarm/camfeed/ && python3 ~/.armfarm/camfeed/webcam_feed.py`,
+   then open http://localhost:8765 in Chrome and allow the camera. It saves a frame every second. Without it,
+   `run` draws the built-in face.
 
 ## Run the task
 
@@ -59,8 +62,8 @@ built-in face). `reset` sends the arm home through the world's own reset.
 - `run` returns an IK or "no solution" error: the drawing sits at x 240 to 360 mm, z 150 mm in front of the arm.
   If you move the arm or the drawing (CX, CY, PLANE_Z in the code), keep it within the Lite6's reach.
 - Nothing moves: check LOGS for the mujoco-sim module still downloading on first start.
-- `source` says built-in face: the webcam gave no frame. LOGS shows `webcam failed` or `read timeout`; allow
-  camera access for whatever started viam-server, then restart it.
+- `source` says built-in face: the webcam gave no frame. Check the http://localhost:8765 tab is open and says
+  "sent" with a fresh time.
 - Editing the config during a run resets the cell and the run fails. Leave it alone while it draws.
 
 ## Assets

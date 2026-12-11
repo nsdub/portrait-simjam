@@ -301,8 +301,10 @@
     {
       "name": "webcam",
       "api": "rdk:component:camera",
-      "model": "rdk:builtin:webcam",
-      "attributes": {}
+      "model": "rdk:builtin:image_file",
+      "attributes": {
+        "color_image_file_path": "/Users/nsw/.armfarm/camfeed/latest.jpg"
+      }
     }
   ],
   "services": [

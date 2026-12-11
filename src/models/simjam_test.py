@@ -16,6 +16,7 @@ from typing import ClassVar, Mapping, Optional, Sequence, Tuple
 
 from typing_extensions import Self
 from viam.components.arm import Arm
+from viam.components.camera import Camera
 from viam.components.generic import Generic as GenericComponent
 from viam.proto.common import Pose, PoseInFrame
 from viam.services.motion import Motion
@@ -54,7 +55,8 @@ class SimJamTest(Generic, EasyResource):
         """
         attrs = struct_to_dict(config.attributes)
         world = str(attrs.get("world", "sim-world"))
-        return [world, str(attrs.get("arm", "pen-arm")), str(attrs.get("motion", "builtin"))], []
+        optional = [str(attrs["camera"])] if attrs.get("camera") else []
+        return [world, str(attrs.get("arm", "pen-arm")), str(attrs.get("motion", "builtin"))], optional
 
     def reconfigure(self, config: ComponentConfig, dependencies: Mapping[ResourceName, ResourceBase]) -> None:
         attrs = struct_to_dict(config.attributes)
@@ -64,6 +66,9 @@ class SimJamTest(Generic, EasyResource):
         self.arm = dependencies[Arm.get_resource_name(self.arm_name)]
         self.motion = dependencies[Motion.get_resource_name(str(attrs.get("motion", "builtin")))]
         self.tol_mm = float(attrs.get("tolerance_mm", 3.0))
+        self.camera = dependencies.get(Camera.get_resource_name(str(attrs["camera"]))) if attrs.get("camera") else None
+        self.max_points = int(attrs.get("max_points", 90))
+        self.source = "built-in face"
 
     async def reset(self) -> dict:
         """Put the scene back to its starting state."""
@@ -83,7 +88,7 @@ class SimJamTest(Generic, EasyResource):
         # The Lite6 draws a portrait (face outline, two eyes, a smile) with its tool pointing straight down on a
         # drawing plane in front of it. After every waypoint the real end position is read back from the
         # simulator; the run passes when every point was reached within tolerance_mm of the plan.
-        strokes = face_strokes()
+        strokes = await self.picture()
         worst, points = 0.0, 0
         for stroke in strokes:
             x, y = stroke[0]
@@ -98,10 +103,26 @@ class SimJamTest(Generic, EasyResource):
         passed = points > 0 and worst <= self.tol_mm
         return {
             "passed": passed,
-            "summary": f"{'PASS' if passed else 'FAIL'}: drew {len(strokes)} strokes, {points} points, worst "
+            "summary": f"{'PASS' if passed else 'FAIL'}: drew {self.source} in {len(strokes)} strokes, {points} points, worst "
                        f"{worst:.2f} mm off the plan (limit {self.tol_mm:g} mm)",
-            "metrics": {"strokes": len(strokes), "points": points, "worst_mm": round(worst, 3)},
+            "metrics": {"source": self.source, "strokes": len(strokes), "points": points, "worst_mm": round(worst, 3)},
         }
+
+    async def picture(self):
+        # A photo from the webcam when one is configured, traced into pen strokes; the built-in face otherwise.
+        self.source = "built-in face"
+        if self.camera is None:
+            return face_strokes()
+        try:
+            images, _ = await self.camera.get_images()
+            strokes = photo_strokes(images[0].data, self.max_points)
+            if strokes:
+                self.source = "webcam photo"
+                return strokes
+            LOGGER.warning("webcam photo gave no strokes; drawing the built-in face")
+        except Exception as error:  # a missing or blocked camera must not sink the run
+            LOGGER.warning(f"webcam failed ({error}); drawing the built-in face")
+        return face_strokes()
 
     async def move(self, pose):
         # the simulated arm leaves IK to Viam: the motion service plans every move
@@ -161,3 +182,31 @@ def face_strokes():
         arc(15, 18, 7, 7, 0, 2 * math.pi, 6),         # eye
         arc(-12, 0, 22, 24, math.pi * 0.75, math.pi * 1.25, 6),  # smile
     ]
+
+
+def photo_strokes(data, max_points, half_mm=55.0):
+    """Trace a photo's strongest edges into strokes on the drawing plane, at most max_points points."""
+    import cv2
+    import numpy as np
+    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE)
+    if img is None:
+        return []
+    h, w = img.shape
+    side = min(h, w)
+    img = img[(h - side) // 2:(h + side) // 2, (w - side) // 2:(w + side) // 2]
+    img = cv2.resize(img, (320, 320))
+    img = cv2.GaussianBlur(cv2.equalizeHist(img), (5, 5), 0)
+    edges = cv2.Canny(img, 60, 140)
+    contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+    contours = sorted(contours, key=lambda c: -cv2.arcLength(c, False))
+    strokes, used = [], 0
+    for c in contours:
+        if cv2.arcLength(c, False) < 40:
+            break
+        pts = cv2.approxPolyDP(c, 3.0, False).reshape(-1, 2)
+        if len(pts) < 2 or used + len(pts) > max_points:
+            continue
+        # image right is the arm's -y, image up is the arm's +x
+        strokes.append([((160 - v) / 160 * half_mm, (160 - u) / 160 * half_mm) for u, v in pts])
+        used += len(pts)
+    return strokes

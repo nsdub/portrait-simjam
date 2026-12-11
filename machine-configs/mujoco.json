@@ -339,6 +339,12 @@
         "width": 1280,
         "height": 720
       }
+    },
+    {
+      "name": "webcam",
+      "api": "rdk:component:camera",
+      "model": "rdk:builtin:webcam",
+      "attributes": {}
     }
   ],
   "services": [
@@ -349,7 +355,9 @@
       "attributes": {
         "world": "sim-world",
         "arm": "pen-arm",
-        "tolerance_mm": 3.0
+        "tolerance_mm": 3.0,
+        "camera": "webcam",
+        "max_points": 90
       }
     }
   ],
